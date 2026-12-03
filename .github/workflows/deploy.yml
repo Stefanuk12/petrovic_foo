@@ -26,6 +26,11 @@ jobs:
 
       - uses: cachix/install-nix-action@v31
 
+      # The VPS only accepts post-quantum (ML-DSA) keys, which the runner's own OpenSSH can't
+      # use. Pinned to the nixos-config nixpkgs rev that first shipped OpenSSH 10.6.
+      - name: Use a post-quantum capable OpenSSH
+        run: echo "$(nix build --no-link --print-out-paths github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd#openssh)/bin" >> "$GITHUB_PATH"
+
       - name: Build
         run: nix build .#default --print-build-logs
 
@@ -46,8 +51,9 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_mldsa44_ed25519
+          chmod 600 ~/.ssh/id_mldsa44_ed25519
+          ssh -V
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       # --substitute-on-destination lets the VPS fetch whatever cache.nixos.org has (TeX Live,
